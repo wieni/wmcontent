@@ -41,7 +41,7 @@ abstract class WmContentTestBase extends KernelTestBase
     /** @var WmContentContainer */
     protected $contentContainer;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -58,10 +58,10 @@ abstract class WmContentTestBase extends KernelTestBase
         // Create entities
         $this->setUpCurrentUser();
 
-        $this->childType = NodeType::create(['type' => self::CHILD_BUNDLE]);
+        $this->childType = NodeType::create(['type' => self::CHILD_BUNDLE, 'name' => 'Child']);
         $this->childType->save();
 
-        $this->hostType = NodeType::create(['type' => self::HOST_BUNDLE]);
+        $this->hostType = NodeType::create(['type' => self::HOST_BUNDLE, 'name' => 'Host']);
         $this->hostType->save();
 
         $this->contentContainer = $this->createContainer();
@@ -102,10 +102,9 @@ abstract class WmContentTestBase extends KernelTestBase
     protected function createChild(ContentEntityInterface $host): ContentEntityInterface
     {
         /** @var WmContentChildController $controller */
-        $controller = $this->controllerResolver->getControllerFromDefinition(WmContentChildController::class);
+        $controller = $this->container->get('class_resolver')->getInstanceFromDefinition(WmContentChildController::class);
 
         $method = new \ReflectionMethod($controller, 'createChildEntity');
-        $method->setAccessible(true);
 
         $child = $method->invokeArgs($controller, [$this->contentContainer, self::CHILD_BUNDLE, $host]);
         $child->set('title', 'Bar');
