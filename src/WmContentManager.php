@@ -48,7 +48,7 @@ class WmContentManager implements WmContentManagerInterface
             ->sort('wmcontent_weight', 'ASC')
             // If for some reason a parent entity has children with equal wmcontent_weight
             // fields, this sort acts as a fallback to order by created date
-            ->sort('id', 'ASC')
+            ->sort($storage->getEntityType()->getKey('id'), 'ASC')
             ->execute();
 
         // Put in cache. Mind the invalidating array that should invalidate
