@@ -65,6 +65,12 @@ class WmContentRouteSubscriber extends RouteSubscriberBase
                 $collection->add($snapshotImportRouteName, $route);
             }
 
+            $snapshotCopyRouteName = "entity.{$hostEntityTypeId}.wmcontent_snapshot.copy";
+            if (!$collection->get($snapshotCopyRouteName)) {
+                $route = $this->getSnapshotCopyRoute($container, $adminRoute);
+                $collection->add($snapshotCopyRouteName, $route);
+            }
+
             $snapshotRestoreRouteName = "entity.{$hostEntityTypeId}.wmcontent_snapshot.restore";
             if (!$collection->get($snapshotRestoreRouteName)) {
                 $route = $this->getSnapshotRestoreRoute($container, $adminRoute);
@@ -225,6 +231,34 @@ class WmContentRouteSubscriber extends RouteSubscriberBase
             [
                 '_entity_access' => $hostEntityTypeId . '.update',
                 '_wmcontent_container_snapshot_access' => $container->id(),
+            ],
+            [
+                'parameters' => [
+                    $hostEntityTypeId => [
+                        'type' => 'entity:' . $hostEntityTypeId,
+                    ],
+                    'container' => [
+                        'type' => 'entity:wmcontent_container',
+                    ],
+                ],
+                '_admin_route' => $adminRoute,
+            ]
+        );
+    }
+
+    protected function getSnapshotCopyRoute(WmContentContainerInterface $container, bool $adminRoute): Route
+    {
+        $hostEntityTypeId = $container->getHostEntityType();
+
+        return new Route(
+            $this->getBasePath($hostEntityTypeId) . '/snapshots/copy',
+            [
+                '_controller' => SnapshotOverviewController::class . '::copy',
+                '_title_callback' => SnapshotOverviewController::class . '::copyTitle',
+            ],
+            [
+                '_entity_access' => $hostEntityTypeId . '.update',
+                '_wmcontent_container_snapshot_copy_access' => $container->id(),
             ],
             [
                 'parameters' => [

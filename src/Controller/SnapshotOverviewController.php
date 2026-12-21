@@ -11,6 +11,7 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\wmcontent\Entity\Snapshot;
+use Drupal\wmcontent\Form\Snapshot\SnapshotCopyForm;
 use Drupal\wmcontent\Form\Snapshot\SnapshotCreateForm;
 use Drupal\wmcontent\Form\Snapshot\SnapshotFormBase;
 use Drupal\wmcontent\Form\Snapshot\SnapshotImportForm;
@@ -105,6 +106,15 @@ class SnapshotOverviewController implements ContainerInjectionInterface
 
     public function import(Request $request, WmContentContainerInterface $container, ContentEntityInterface $host)
     {
+        if ($container->hasSnapshotCopyFromPageEnabled()) {
+            return $this->formBuilder->getForm(
+                SnapshotCopyForm::class,
+                $container,
+                $host,
+                SnapshotCopyForm::SOURCE_CODE
+            );
+        }
+
         return $this->formBuilder->getForm(
             SnapshotImportForm::class,
             $container,
@@ -122,6 +132,27 @@ class SnapshotOverviewController implements ContainerInjectionInterface
             [
                 '%type' => $type,
                 '%host' => (string) $host->label(),
+            ]
+        );
+    }
+
+    public function copy(Request $request, WmContentContainerInterface $container, ContentEntityInterface $host)
+    {
+        return $this->formBuilder->getForm(
+            SnapshotCopyForm::class,
+            $container,
+            $host,
+            SnapshotCopyForm::SOURCE_PAGE
+        );
+    }
+
+    public function copyTitle(WmContentContainerInterface $container, ContentEntityInterface $host)
+    {
+        return $this->t(
+            'Copy content blocks into %host (@language)',
+            [
+                '%host' => (string) $host->label(),
+                '@language' => $host->language()->getName(),
             ]
         );
     }

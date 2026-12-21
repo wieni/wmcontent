@@ -7,7 +7,6 @@ use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\wmcontent\Entity\Snapshot;
-use Drupal\wmcontent\Entity\SnapshotLog;
 use Drupal\wmcontent\WmContentContainerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -19,6 +18,8 @@ class SnapshotRestoreForm extends SnapshotFormBase
     protected $snapshotService;
     /** @var \Drupal\Core\Database\Connection */
     protected $db;
+    /** @var \Drupal\wmcontent\Service\Snapshot\HostSnapshotService */
+    protected $hostSnapshotService;
 
     /** @var Snapshot */
     private $snapshot; // private so it isn't serialized
@@ -30,6 +31,7 @@ class SnapshotRestoreForm extends SnapshotFormBase
         $form->contentManager = $container->get('wmcontent.manager');
         $form->snapshotService = $container->get('wmcontent.snapshot');
         $form->db = $container->get('database');
+        $form->hostSnapshotService = $container->get('wmcontent.snapshot.host');
 
         return $form;
     }
@@ -164,44 +166,14 @@ class SnapshotRestoreForm extends SnapshotFormBase
     {
         $input = $form_state->getUserInput();
 
-        $blocks = $this->snapshotService->denormalize(
+        $this->hostSnapshotService->restore(
             $this->snapshot,
             $this->container,
-            $this->host
+            $this->host,
+            !empty($input['append']),
+            (string) ($input['reason'] ?? ''),
+            $this->currentUser()
         );
-
-        /** @var \Drupal\Core\Entity\ContentEntityInterface[] $existing */
-        $existing = $this->contentManager->getContent($this->host, $this->container->id());
-
-        $tx = $this->db->startTransaction($this->host->uuid());
-        $weight = 0;
-        foreach ($existing as $block) {
-            if (empty($input['append'])) {
-                $block->delete();
-                continue;
-            }
-            $_weight = (int) $block->get('wmcontent_weight')->value;
-            if ($weight < $_weight) {
-                $weight = $_weight;
-            }
-        }
-
-        foreach ($blocks as $denormalizationResult) {
-            $block = $denormalizationResult->getEntity();
-            $block->set('wmcontent_weight', ++$weight);
-            $block->save();
-        }
-        unset($tx);
-
-        $log = SnapshotLog::create([
-            'comment' => $input['reason'] ?? '',
-            'user_id' => $this->currentUser()->id(),
-            'snapshot' => $this->snapshot->id(),
-            'source_entity_type' => $this->host->getEntityTypeId(),
-            'source_entity_id' => $this->host->id(),
-        ]);
-
-        $log->save();
 
         if (!$this->isAjax()) {
             $this->messenger()->addStatus('Snapshot applied successfully.');

@@ -181,6 +181,18 @@ class WmContentContainerForm extends EntityForm
             ],
         ];
 
+        $form['snapshot_copy_from_page_enabled'] = [
+            '#type' => 'checkbox',
+            '#default_value' => (bool) $this->entity->get('snapshot_copy_from_page_enabled'),
+            '#title' => $this->t('Allow copying content blocks from another page'),
+            '#description' => $this->t('Adds a "Copy from another page" button to the content blocks overview, and the same option to the snapshot import form. Editors pick a page and one of its translations instead of pasting snapshot code.'),
+            '#states' => [
+                'visible' => [
+                    ':input[name="snapshots_enabled"]' => ['checked' => true],
+                ],
+            ],
+        ];
+
         $form['inline_render_enabled'] = [
             '#type' => 'checkbox',
             '#default_value' => $this->entity->hasInlineRenderEnabled(),

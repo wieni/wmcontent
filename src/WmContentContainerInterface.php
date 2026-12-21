@@ -44,4 +44,6 @@ interface WmContentContainerInterface extends ConfigEntityInterface
     public function hasInlineRenderEnabled(): bool;
 
     public function getSnapshotRestoreKeepBlocks(): bool;
+
+    public function hasSnapshotCopyFromPageEnabled(): bool;
 }

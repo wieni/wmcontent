@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Add a container setting to copy content blocks from another page or translation: a "Copy from another page" button on the content blocks overview, and the same option in the snapshot import form
+
+### Fixed
+- Sort content blocks with equal weights on the id key of their entity type, instead of a field named `id`
+- Fix the kernel tests on Drupal 10.1 and later
+
 ## [2.5.0] - 2026-02-03
 ### Changed
 - Add setting to change the default state of "keep existing content blocks" setting

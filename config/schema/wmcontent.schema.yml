@@ -50,3 +50,6 @@ wmcontent.wmcontent_container.*:
     snapshot_restore_keep_blocks:
         type: boolean
         label: 'Default state for "keep existing content blocks" toggle in snapshot restore'
+    snapshot_copy_from_page_enabled:
+        type: boolean
+        label: 'Allow copying content blocks from another page or translation'
