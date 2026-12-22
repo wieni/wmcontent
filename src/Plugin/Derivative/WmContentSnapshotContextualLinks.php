@@ -39,6 +39,17 @@ class WmContentSnapshotContextualLinks extends DeriverBase implements ContainerD
             $config = $container->getConfig();
 
             $actions = [
+                // Only shown when the container allows it, through the access
+                // check on the route.
+                'copy' => [
+                    'title' => $this->t('Copy from another page'),
+                    'route_name' => 'entity.' . $config['host_entity_type'] . '.wmcontent_snapshot.copy',
+                    'appears_on' => [
+                        'entity.' . $config['host_entity_type'] . '.wmcontent_overview',
+                    ],
+                    'weight' => -1,
+                    'disable_ajax' => false,
+                ],
                 'overview' => [
                     'title' => $this->t('Snapshots'),
                     'route_name' => 'entity.' . $config['host_entity_type'] . '.wmcontent_snapshot.overview',

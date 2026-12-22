@@ -81,6 +81,23 @@ the `wmcontent` theme implementation.
 If you build your pages manually using Twig templates, you can load the
 children of a host using `WmContentManagerInterface::getContent`.
 
+### Copying content blocks from another page
+Containers with snapshots enabled can also allow copying content blocks
+from another page or translation. Turn on _Allow copying content blocks
+from another page_ in the container settings. The content blocks
+overview then gets a _Copy from another page_ button. Importing snapshot
+code stays in the snapshots pop-up, as before.
+
+Editors pick a page (this page by default) and one of its translations
+with content blocks, check the preview, and choose whether to keep the
+existing content blocks. The blocks are copied into the translation the
+editor is on. A snapshot of the copied blocks is saved, so it shows up
+in the snapshot overview and log.
+
+Only content blocks with a snapshot builder (a `@SnapshotBuilder`
+plugin) can be copied. The others are flagged in the preview and listed
+after copying.
+
 ## Changelog
 All notable changes to this project will be documented in the
 [CHANGELOG](CHANGELOG.md) file.

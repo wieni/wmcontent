@@ -40,6 +40,11 @@ services:
         tags:
             - { name: access_check, applies_to: _wmcontent_container_snapshot_access }
 
+    wmcontent.container_snapshot_copy_access:
+        class: Drupal\wmcontent\Access\WmContentContainerSnapshotCopyAccessCheck
+        tags:
+            - { name: access_check, applies_to: _wmcontent_container_snapshot_copy_access }
+
     wmcontent.entity_updates:
         class: Drupal\wmcontent\EntityUpdateService
         arguments:
@@ -76,3 +81,10 @@ services:
             - '@wmcontent.snapshot_builder.factory'
             - '%wmcontent.environment%'
             - '%wmcontent.snapshot.secret%'
+
+    wmcontent.snapshot.host:
+        class: Drupal\wmcontent\Service\Snapshot\HostSnapshotService
+        arguments:
+            - '@wmcontent.snapshot'
+            - '@wmcontent.manager'
+            - '@database'

@@ -1,0 +1,7 @@
+name: 'wmcontent snapshot test'
+type: module
+description: 'A snapshot builder for the wmcontent kernel tests.'
+package: Testing
+core_version_requirement: ^10 || ^11
+dependencies:
+    - wmcontent:wmcontent

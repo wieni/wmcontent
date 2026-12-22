@@ -13,7 +13,7 @@ class ChildEntityControllerTest extends WmContentTestBase
     public function testChildEntityCrudRoutes(): void
     {
         /** @var WmContentChildController $controller */
-        $controller = $this->controllerResolver->getControllerFromDefinition(WmContentChildController::class);
+        $controller = $this->container->get('class_resolver')->getInstanceFromDefinition(WmContentChildController::class);
         $host = $this->createHost();
         $child = $this->createChild($host);
 

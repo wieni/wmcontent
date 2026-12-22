@@ -47,7 +47,8 @@ use Drupal\wmcontent\WmContentContainerInterface;
  *         "show_alignment_column",
  *         "snapshots_enabled",
  *         "inline_render_enabled",
- *         "snapshot_restore_keep_blocks"
+ *         "snapshot_restore_keep_blocks",
+ *         "snapshot_copy_from_page_enabled"
  *     }
  * )
  */
@@ -81,6 +82,8 @@ class WmContentContainer extends ConfigEntityBase implements WmContentContainerI
     public $inline_render_enabled = false;
     /** @var bool */
     public $snapshot_restore_keep_blocks = false;
+    /** @var bool */
+    public $snapshot_copy_from_page_enabled = false;
 
     public function getLabel(): string
     {
@@ -168,6 +171,11 @@ class WmContentContainer extends ConfigEntityBase implements WmContentContainerI
         return $this->snapshot_restore_keep_blocks;
     }
 
+    public function hasSnapshotCopyFromPageEnabled(): bool
+    {
+        return $this->hasSnapshotsEnabled() && $this->snapshot_copy_from_page_enabled;
+    }
+
     public function getConfig(): array
     {
         $config = [
@@ -185,6 +193,7 @@ class WmContentContainer extends ConfigEntityBase implements WmContentContainerI
             'snapshots_enabled' => $this->hasSnapshotsEnabled(),
             'inline_render_enabled' => $this->hasInlineRenderEnabled(),
             'snapshot_restore_keep_blocks' => $this->getSnapshotRestoreKeepBlocks(),
+            'snapshot_copy_from_page_enabled' => (bool) $this->snapshot_copy_from_page_enabled,
         ];
 
         if (empty($config['host_bundles'])) {
