@@ -85,8 +85,8 @@ children of a host using `WmContentManagerInterface::getContent`.
 Containers with snapshots enabled can also allow copying content blocks
 from another page or translation. Turn on _Allow copying content blocks
 from another page_ in the container settings. The content blocks
-overview then gets a _Copy from another page_ button, and the snapshot
-import form gets the same option next to pasting snapshot code.
+overview then gets a _Copy from another page_ button. Importing snapshot
+code stays in the snapshots pop-up, as before.
 
 Editors pick a page (this page by default) and one of its translations
 with content blocks, check the preview, and choose whether to keep the

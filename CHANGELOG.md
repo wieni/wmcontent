@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- Add a container setting to copy content blocks from another page or translation: a "Copy from another page" button on the content blocks overview, and the same option in the snapshot import form
+- Add a container setting to copy content blocks from another page or translation: a "Copy from another page" button on the content blocks overview
 
 ### Fixed
 - Sort content blocks with equal weights on the id key of their entity type, instead of a field named `id`

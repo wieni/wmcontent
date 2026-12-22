@@ -16,15 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Copy the content blocks of another page or translation onto this host.
- *
- * Also offers the snapshot code import of the parent form, so both sources
- * live in one form when the container allows copying from another page.
  */
-class SnapshotCopyForm extends SnapshotImportForm
+class SnapshotCopyForm extends SnapshotFormBase
 {
-    public const SOURCE_PAGE = 'page';
-    public const SOURCE_CODE = 'code';
-
     protected const DETAILS_WRAPPER = 'wmcontent-snapshot-copy-details';
     protected const PREVIEW_WRAPPER = 'wmcontent-snapshot-copy-preview';
 
@@ -35,6 +29,8 @@ class SnapshotCopyForm extends SnapshotImportForm
      */
     protected $previewSource;
 
+    /** @var \Drupal\wmcontent\Service\Snapshot\SnapshotService */
+    protected $snapshotService;
     /** @var \Drupal\wmcontent\Service\Snapshot\HostSnapshotService */
     protected $hostSnapshotService;
     /** @var \Drupal\wmcontent\WmContentManagerInterface */
@@ -50,6 +46,7 @@ class SnapshotCopyForm extends SnapshotImportForm
     {
         /** @var static $form */
         $form = parent::create($container);
+        $form->snapshotService = $container->get('wmcontent.snapshot');
         $form->hostSnapshotService = $container->get('wmcontent.snapshot.host');
         $form->contentManager = $container->get('wmcontent.manager');
         $form->entityTypeManager = $container->get('entity_type.manager');
@@ -68,26 +65,16 @@ class SnapshotCopyForm extends SnapshotImportForm
         array $form,
         FormStateInterface $form_state,
         ?WmContentContainerInterface $contentContainer = null,
-        ?EntityInterface $host = null,
-        string $defaultSource = self::SOURCE_PAGE
+        ?EntityInterface $host = null
     ) {
         if (!$host || !$contentContainer) {
             return $form;
         }
+        $this->container = $contentContainer;
+        $this->host = $host;
 
-        $form = parent::buildForm($form, $form_state, $contentContainer, $host);
+        $form = parent::buildForm($form, $form_state);
         $input = $form_state->getUserInput();
-
-        $form['source'] = [
-            '#type' => 'radios',
-            '#title' => $this->t('Copy from'),
-            '#options' => [
-                self::SOURCE_PAGE => $this->t('Another page or translation'),
-                self::SOURCE_CODE => $this->t('Snapshot code'),
-            ],
-            '#default_value' => $defaultSource,
-            '#weight' => -20,
-        ];
 
         $form['source_page'] = [
             '#type' => 'entity_autocomplete',
@@ -100,7 +87,6 @@ class SnapshotCopyForm extends SnapshotImportForm
             '#validate_reference' => false,
             '#maxlength' => 1024,
             '#default_value' => $host,
-            '#states' => $this->visibleFor(self::SOURCE_PAGE),
             '#ajax' => [
                 'callback' => '::updateDetails',
                 'wrapper' => self::DETAILS_WRAPPER,
@@ -113,36 +99,27 @@ class SnapshotCopyForm extends SnapshotImportForm
         $form['details'] = [
             '#type' => 'container',
             '#attributes' => ['id' => self::DETAILS_WRAPPER],
-            '#states' => $this->visibleFor(self::SOURCE_PAGE),
             '#weight' => -5,
         ] + $this->buildDetails($form_state, $input);
 
-        $form['blob']['#required'] = false;
-        $form['blob']['#states'] = $this->visibleFor(self::SOURCE_CODE);
-
         // As in the restore form: the buttons, then the content blocks.
-        $form['actions']['#weight'] = 5;
-        $form['preview'] = [
-            '#type' => 'container',
-            '#attributes' => ['id' => self::PREVIEW_WRAPPER],
-            '#states' => $this->visibleFor(self::SOURCE_PAGE),
-            '#weight' => 10,
-        ] + ($this->previewSource ? $this->buildPreview($this->previewSource) : []);
-
-        $form['actions']['copy'] = $this->createSubmitButton('Copy content blocks');
-        $form['actions']['copy']['#wmcontent_copy'] = true;
-        $form['actions']['copy']['#states'] = $this->visibleFor(self::SOURCE_PAGE);
-        $form['actions']['copy']['#weight'] = -10;
-
-        $form['actions']['submit']['#states'] = $this->visibleFor(self::SOURCE_CODE);
-
-        if ($defaultSource === self::SOURCE_PAGE) {
-            $form['actions']['cancel'] = [
+        // Not an 'actions' element: the dialog would move the button into its
+        // button pane, away from the cancel link, unlike the other forms.
+        $form['actions'] = [
+            '#weight' => 5,
+            'submit' => $this->createSubmitButton('Copy content blocks'),
+            'cancel' => [
                 '#type' => 'link',
                 '#title' => $this->t('Cancel'),
                 '#url' => $this->getOverviewUrl(),
-            ];
-        }
+            ],
+        ];
+
+        $form['preview'] = [
+            '#type' => 'container',
+            '#attributes' => ['id' => self::PREVIEW_WRAPPER],
+            '#weight' => 10,
+        ] + ($this->previewSource ? $this->buildPreview($this->previewSource) : []);
 
         return $form;
     }
@@ -158,15 +135,6 @@ class SnapshotCopyForm extends SnapshotImportForm
 
     public function validateForm(array &$form, FormStateInterface $form_state)
     {
-        if (!$this->isCopy($form_state)) {
-            if (trim((string) ($form_state->getUserInput()['blob'] ?? '')) === '') {
-                $form_state->setErrorByName('blob', $this->t('Paste the code from "Export code".'));
-                return $form;
-            }
-
-            return parent::validateForm($form, $form_state);
-        }
-
         $input = $form_state->getUserInput();
         $source = $this->getSourceHost($input);
         if (!$source) {
@@ -192,10 +160,6 @@ class SnapshotCopyForm extends SnapshotImportForm
 
     public function submitForm(array &$form, FormStateInterface $form_state)
     {
-        if (!$this->isCopy($form_state)) {
-            return parent::submitForm($form, $form_state);
-        }
-
         $input = $form_state->getUserInput();
         $source = $this->getTranslation(
             $this->getSourceHost($input),
@@ -261,10 +225,6 @@ class SnapshotCopyForm extends SnapshotImportForm
 
     public function onAjax(array $form, FormStateInterface $formState)
     {
-        if (!$this->isCopy($formState)) {
-            return parent::onAjax($form, $formState);
-        }
-
         // Reload the content blocks overview: it shows the copied blocks and
         // the messages set in ::submitForm.
         $response = new AjaxResponse();
@@ -492,11 +452,6 @@ class SnapshotCopyForm extends SnapshotImportForm
             && (string) $source->id() === (string) $this->host->id();
     }
 
-    protected function isCopy(FormStateInterface $formState): bool
-    {
-        return !empty($formState->getTriggeringElement()['#wmcontent_copy']);
-    }
-
     protected function getHostBundles(): array
     {
         return $this->container->getHostBundles() ?: $this->container->getHostBundlesAll();
@@ -527,14 +482,5 @@ class SnapshotCopyForm extends SnapshotImportForm
                 'container' => $this->container->id(),
             ]
         );
-    }
-
-    protected function visibleFor(string $source): array
-    {
-        return [
-            'visible' => [
-                ':input[name="source"]' => ['value' => $source],
-            ],
-        ];
     }
 }

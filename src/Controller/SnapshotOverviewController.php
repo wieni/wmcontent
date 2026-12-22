@@ -106,15 +106,6 @@ class SnapshotOverviewController implements ContainerInjectionInterface
 
     public function import(Request $request, WmContentContainerInterface $container, ContentEntityInterface $host)
     {
-        if ($container->hasSnapshotCopyFromPageEnabled()) {
-            return $this->formBuilder->getForm(
-                SnapshotCopyForm::class,
-                $container,
-                $host,
-                SnapshotCopyForm::SOURCE_CODE
-            );
-        }
-
         return $this->formBuilder->getForm(
             SnapshotImportForm::class,
             $container,
@@ -141,8 +132,7 @@ class SnapshotOverviewController implements ContainerInjectionInterface
         return $this->formBuilder->getForm(
             SnapshotCopyForm::class,
             $container,
-            $host,
-            SnapshotCopyForm::SOURCE_PAGE
+            $host
         );
     }
 
